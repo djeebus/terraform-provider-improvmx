@@ -3,15 +3,14 @@ module github.com/issyl0/terraform-provider-improvmx
 go 1.23
 
 require (
+	github.com/go-resty/resty/v2 v2.15.3
 	github.com/hashicorp/terraform-plugin-sdk/v2 v2.34.0
-	github.com/issyl0/go-improvmx v0.17.0
 )
 
 require (
 	github.com/agext/levenshtein v1.2.3 // indirect
 	github.com/apparentlymart/go-textseg/v15 v15.0.0 // indirect
 	github.com/fatih/color v1.17.0 // indirect
-	github.com/go-resty/resty/v2 v2.15.3 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/google/go-cmp v0.6.0 // indirect
 	github.com/hashicorp/go-cty v1.4.1-0.20200414143053-d3edf31b6320 // indirect

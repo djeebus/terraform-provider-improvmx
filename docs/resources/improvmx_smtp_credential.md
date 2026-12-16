@@ -2,6 +2,8 @@
 
 A resource to create ImprovMX domain SMTP credentials.
 
+The SMTP login is the full address, `<username>@<domain>`, not the bare `username`.
+
 ## Example Usage
 
 ```hcl
@@ -12,8 +14,36 @@ resource "improvmx_smtp_credential" "example" {
 }
 ```
 
+An "any alias" credential, which can send as any address on the domain (the dashboard's
+"Send as any alias"):
+
+```hcl
+resource "improvmx_smtp_credential" "any" {
+  domain     = "example.com"
+  username   = "any-alias-1"
+  password   = var.password
+  any_alias  = true
+}
+```
+
 ## Argument Reference
 
-* `domain` - (Required) Name of the domain.
-* `username` - (Required) Username of the SMTP sender.
-* `password` - (Required) Password for the SMTP sending account. (Will always be hidden in `plan`.)
+* `domain` - (Required) Name of the domain. Changing it replaces the credential.
+* `username` - (Required) Username of the SMTP sender. Changing it replaces the credential.
+* `password` - (Required) Password for the SMTP sending account. Changed in place. (Will always be hidden in `plan`.)
+* `any_alias` - (Optional) Make this an "any alias" credential, which can send as any address on the domain. Defaults to `false`: the credential can send only as its own alias (`<username>@<domain>`). Changing it replaces the credential.
+
+## Import
+
+```
+terraform import improvmx_smtp_credential.example example.com/example
+```
+
+The password can't be read back, so the first plan after an import sets it. If the API does
+not report whether the credential is limited, a plan after importing an any-alias credential
+without `any_alias = true` in the config will want to replace it.
+
+## Errors
+
+A failed API call fails the apply with ImprovMX's HTTP status and body. Rate limiting (429) is
+retried a few times, after the `Retry-After` the API gives.

@@ -2,15 +2,23 @@ package improvmx
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	improvmxApi "github.com/issyl0/go-improvmx"
+	improvmxApi "github.com/issyl0/terraform-provider-improvmx/internal/improvmxapi"
 )
 
 type Meta struct {
 	Token string
+
+	// baseURL replaces the API's address; tests point it at a fake server.
+	baseURL string
 }
 
 func (m *Meta) Client() *improvmxApi.Client {
-	return improvmxApi.NewClient(m.Token)
+	client := improvmxApi.NewClient(m.Token)
+	if m.baseURL != "" {
+		client.BaseURL = m.baseURL
+	}
+
+	return client
 }
 
 func Provider() *schema.Provider {
