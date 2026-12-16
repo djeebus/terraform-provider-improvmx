@@ -13,7 +13,7 @@ import (
 func TestSMTPCredentialSchemaReplacesOnIdentityChange(t *testing.T) {
 	s := resourceSMTPCredential().Schema
 
-	for _, name := range []string{"domain", "username", "is_limited"} {
+	for _, name := range []string{"domain", "username", "any_alias"} {
 		if !s[name].ForceNew {
 			t.Errorf("%s must be ForceNew: the API can only change the password in place", name)
 		}
@@ -23,8 +23,8 @@ func TestSMTPCredentialSchemaReplacesOnIdentityChange(t *testing.T) {
 		t.Error("password must update in place")
 	}
 
-	if !s["is_limited"].Default.(bool) {
-		t.Error("credentials must stay limited unless asked otherwise")
+	if s["any_alias"].Default.(bool) {
+		t.Error("a credential must be limited to its own alias unless any_alias is set")
 	}
 }
 
@@ -55,10 +55,10 @@ func TestSMTPCredentialLifecycle(t *testing.T) {
 	meta := &Meta{Token: "token", baseURL: server.URL}
 	r := resourceSMTPCredential()
 	d := schema.TestResourceDataRaw(t, r.Schema, map[string]any{
-		"domain":     "example.com",
-		"username":   "any-alias-1",
-		"password":   "pw",
-		"is_limited": false,
+		"domain":    "example.com",
+		"username":  "any-alias-1",
+		"password":  "pw",
+		"any_alias": true,
 	})
 
 	if err := r.Create(d, meta); err != nil {
@@ -73,8 +73,8 @@ func TestSMTPCredentialLifecycle(t *testing.T) {
 		t.Errorf("create sent is_limited=%v, want false", created["is_limited"])
 	}
 
-	if d.Get("is_limited").(bool) {
-		t.Error("read must keep the credential unlimited")
+	if !d.Get("any_alias").(bool) {
+		t.Error("read must keep the credential an any-alias one")
 	}
 
 	if err := r.Delete(d, meta); err != nil {
@@ -111,5 +111,38 @@ func TestSMTPCredentialImportID(t *testing.T) {
 
 	if _, err := resourceSMTPCredentialImport(bad, nil); err == nil {
 		t.Error("an import ID without a slash must be rejected")
+	}
+}
+
+func TestSMTPCredentialIsLimitedUnlessAnyAlias(t *testing.T) {
+	var created map[string]any
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			body, _ := io.ReadAll(r.Body)
+			_ = json.Unmarshal(body, &created)
+		}
+
+		_, _ = w.Write([]byte(`{"credentials":[{"username":"smtp-relay"}]}`))
+	}))
+	defer server.Close()
+
+	r := resourceSMTPCredential()
+	d := schema.TestResourceDataRaw(t, r.Schema, map[string]any{
+		"domain":   "example.com",
+		"username": "smtp-relay",
+		"password": "pw",
+	})
+
+	if err := r.Create(d, &Meta{Token: "token", baseURL: server.URL}); err != nil {
+		t.Fatal(err)
+	}
+
+	if created["is_limited"] != true {
+		t.Errorf("create sent is_limited=%v, want true", created["is_limited"])
+	}
+
+	if d.Get("any_alias").(bool) {
+		t.Error("any_alias must stay false when the API does not say")
 	}
 }

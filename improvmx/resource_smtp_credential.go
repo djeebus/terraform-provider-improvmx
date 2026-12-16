@@ -35,14 +35,14 @@ func resourceSMTPCredential() *schema.Resource {
 				Required:  true,
 				Sensitive: true,
 			},
-			"is_limited": {
+			"any_alias": {
 				Type:     schema.TypeBool,
 				Optional: true,
-				Default:  true,
+				Default:  false,
 				ForceNew: true,
-				Description: "Whether the credential can send only as its own alias " +
-					"(<username>@<domain>). Set to false for an \"any alias\" credential, " +
-					"which can send as any address on the domain.",
+				Description: "Make this an \"any alias\" credential, which can send as any " +
+					"address on the domain. Otherwise it can send only as its own alias " +
+					"(<username>@<domain>).",
 			},
 		},
 	}
@@ -56,7 +56,7 @@ func resourceSMTPCredentialCreate(d *schema.ResourceData, meta interface{}) erro
 	m := meta.(*Meta)
 	domain, username := d.Get("domain").(string), d.Get("username").(string)
 
-	err := m.Client().CreateSMTPCredential(domain, username, d.Get("password").(string), d.Get("is_limited").(bool))
+	err := m.Client().CreateSMTPCredential(domain, username, d.Get("password").(string), !d.Get("any_alias").(bool))
 	if err != nil {
 		return fmt.Errorf("could not create SMTP credential %s@%s: %w", username, domain, err)
 	}
@@ -84,7 +84,7 @@ func resourceSMTPCredentialRead(d *schema.ResourceData, meta interface{}) error 
 
 		// The API may not say; then the configured value stands.
 		if credential.IsLimited != nil {
-			d.Set("is_limited", *credential.IsLimited)
+			d.Set("any_alias", !*credential.IsLimited)
 		}
 
 		return nil
